@@ -244,7 +244,7 @@ begin
   Result := SOCETERROR;
   AddrPos := 0;
 
-  if ScanTCP(lpBuffers.buf, lpBuffers.len, AddrPos) then then
+  if ScanTCP(lpBuffers.buf, lpBuffers.len, AddrPos) then
   begin
     // Цикл сравнения содержимого буфера со списком
     for I := 0 to REFINELISTNUM - 1 do
