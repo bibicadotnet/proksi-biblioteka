@@ -44,6 +44,8 @@ function GetDIR(const PROGDIR: string; PROFDIR: string; FULLPATCH : boolean): st
 function GetAPPDir(DIR : string): string;
 function DirNameDistil(const Dir : string): string;
 function GetModule(Const Module: PChar): THandle;
+function Upper(Ch: AnsiChar): AnsiChar; overload; inline;
+function Upper(Ch: WideChar): WideChar; overload; inline;
 
 implementation
 
@@ -116,6 +118,18 @@ begin
   end;
 end;
 
+function Upper(ch: AnsiChar): AnsiChar;
+begin
+  Result := Ch;
+  case Result of 'a'..'z':  Dec(Result, Ord('a') - Ord('A')); end;
+end;
+
+function Upper(Ch: WideChar): WideChar;
+begin
+  Result := Ch;
+  case Ch of 'a'..'z': Result := WideChar(Word(Ch) and $FFDF); end;
+end;
+
 // -----------------------------------------------------
 // Описание функций для поиска файлов и папок по шаблону
 // -----------------------------------------------------
@@ -179,7 +193,7 @@ begin
   begin
     for J := 1 to SubStrLen do                                       // Цикл посимвольного сравнения
     begin
-      Compare := UpCase(Str[J+I]) = UpCase(SubStr[J]);               // Привести символы к верхнему регистру и сравнить
+      Compare := Upper(Str[J+I]) = Upper(SubStr[J]);                 // Привести символы к верхнему регистру и сравнить
       if Compare = False then break;                                 // Если флаг сброшен выйти из цикла
     end;
     if Compare = True then                                           // Если все символы совпали тогда
