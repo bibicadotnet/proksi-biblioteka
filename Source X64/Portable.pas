@@ -386,9 +386,7 @@ function NtCreateKey(
                      Disposition:PULONG                      // указатель на переменную, которая получает значение, указывающее, был ли создан новый ключ или открыт существующий.
                      ): NTSTATUS; stdcall;
 begin
-  if DesiredAccess = 1 then DesiredAccess := 0;
-  if DesiredAccess = 3 then DesiredAccess := 0;
-  if DesiredAccess = 514 then DesiredAccess := 0;
+  if (DesiredAccess = 1) or (DesiredAccess = 3) or (DesiredAccess = 514) then DesiredAccess := 0;
   SetHook(KEYCODE, 0);
   Result := RawCreateKey(KeyHandle, DesiredAccess, ObjectAttributes, TitleIndex, ObjectClass, CreateOptions, Disposition);
   SetHook(KEYCODE, 1);
