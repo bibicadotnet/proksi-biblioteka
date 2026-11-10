@@ -343,7 +343,7 @@ end;
 function Listen(s: TSocket; backlog: Integer): Integer; stdcall;
 begin
   Closesocket(s);
-  Result := 10050;
+  Result := 0;
 end;
 
 // Функция getaddrinfo для получения IP адреса узла из его имени
