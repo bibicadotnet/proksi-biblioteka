@@ -42,8 +42,8 @@ function FindMatchingFile(var F: TSearchRec): Integer;
 function GetAPPDir(DIR : string): string;
 function GetDIR(const PROGDIR: string; PROFDIR: string; FULLPATCH : boolean): string;
 function DirNameDistil(const Dir : string): string;
-function Upper(ch: AnsiChar): AnsiChar;
-function Lower(ch: AnsiChar): AnsiChar;
+function Upper(Ch: AnsiChar): AnsiChar; overload; inline;
+function Upper(Ch: WideChar): WideChar; overload; inline;
 function GetModule(Const Module: PChar): THandle;
 
 implementation
@@ -119,13 +119,14 @@ end;
 // Перевод символов в верхний регистр
 function Upper(ch: AnsiChar): AnsiChar;
 begin
-  if (ch in ['a'..'z']) then result := chr(ord(ch) - 32) else result := ch;
+  Result := Ch;
+  case Ch of 'a'..'z': Dec(Result, 32); end;
 end;
 
-// Перевод символов в нижний регистр
-function Lower(ch: AnsiChar): AnsiChar;
+function Upper(Ch: WideChar): WideChar;
 begin
-  if (ch in ['A'..'Z']) then result := chr(ord(ch) + 32) else result := ch;
+  Result := Ch;
+  case Ch of 'a'..'z': Result := WideChar(Word(Ch) and $FFDF); end;
 end;
 
 // -----------------------------------------------------
