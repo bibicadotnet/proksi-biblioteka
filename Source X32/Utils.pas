@@ -9,12 +9,12 @@ uses
 {$WARN SYMBOL_PLATFORM OFF}
 
 CONST
-  faReadOnly  = $00000001 platform;
-  faHidden    = $00000002 platform;
-  faSysFile   = $00000004 platform;
-  faVolumeID  = $00000008 platform deprecated;
+  faReadOnly  = $00000001;
+  faHidden    = $00000002;
+  faSysFile   = $00000004;
+  faVolumeID  = $00000008;
   faDirectory = $00000010;
-  faArchive   = $00000020 platform;
+  faArchive   = $00000020;
   faSymLink   = $00000400;
   faAnyFile   = $000001FF;
 
@@ -25,8 +25,8 @@ TYPE
     Attr: integer;
     Name: string;
     ExcludeAttr: integer;
-    FindHandle: THandle  platform;
-    FindData: TWin32FindData  platform;
+    FindHandle: THandle;
+    FindData: TWin32FindData;
   end;
 
 var
