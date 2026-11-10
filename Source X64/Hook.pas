@@ -24,6 +24,7 @@ var
   GAICODE : HOOKDATA;                  // Для формирования перехвата getaddrinfo
   PFPCODE : HOOKDATA;                  // Для формирования перехвата PSStringFromPropertyKey
   WSTCODE : HOOKDATA;                  // Для формирования перехвата WSASendTo
+  ROKCODE : HOOKDATA;                  // Для формирования перехвата RegOpenKeyExW
 
 procedure SetHook(HOOK: HOOKDATA; OPT: byte);
 procedure CodeHook(OldProcAddress, NewProcAddress: pointer; OPT : byte = 0);
@@ -109,6 +110,15 @@ begin
     WSTCODE.FUNCADDRES := OldProcAddress;                  // Сохранить адрес функции в структуру
     CopyMemory(ADDR(WSTCODE.NEWDATA), ADDR(RAXJUMP), 12);  // Сохранить код прыжка в структуру
     CopyMemory(ADDR(WSTCODE.OLDDATA), OldProcAddress, 12); // Схранить начало исходной функци в структуру WSTCODE. Размер 12 байт.
+  end;
+
+  if OPT = 10 then  // Это для перехвата RegOpenKeyExW
+  begin
+    // Сохранить адрес функции в структуру
+    ROKCODE.FuncAddres := OldProcAddress;
+    CopyMemory(ADDR(ROKCODE.NewDATA), ADDR(RAXJUMP), 12);
+    // Схранить начало исходной функци в структуру STOCODE
+    CopyMemory(ADDR(ROKCODE.OldDATA), OldProcAddress, 12);
   end;
 
   // Записать код прыжка в начало исходной функци
