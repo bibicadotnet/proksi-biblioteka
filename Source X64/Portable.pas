@@ -107,7 +107,7 @@ begin
   SetHook(CMDCODE, 1);
 
   ARG := Result;
-  if (XPOS('-type=', ARG) = 0) and (XPOS('--portable', ARG) = 0) then
+  if (XPOS('--type=', ARG) = 0) and (XPOS('--portable', ARG) = 0) then
   begin
     GetModuleFileName(0, AppPatch, SizeOF(AppPatch));          // Получить полный путь (с именем файла)
     FileName := AppPatch;                                      // Имя выполняемой программы
