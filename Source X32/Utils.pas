@@ -9,12 +9,12 @@ uses
 {$WARN SYMBOL_PLATFORM OFF}
 
 CONST
-  faReadOnly  = $00000001 platform;
-  faHidden    = $00000002 platform;
-  faSysFile   = $00000004 platform;
-  faVolumeID  = $00000008 platform deprecated;
+  faReadOnly  = $00000001;
+  faHidden    = $00000002;
+  faSysFile   = $00000004;
+  faVolumeID  = $00000008;
   faDirectory = $00000010;
-  faArchive   = $00000020 platform;
+  faArchive   = $00000020;
   faSymLink   = $00000400;
   faAnyFile   = $000001FF;
 
@@ -25,8 +25,8 @@ TYPE
     Attr: integer;
     Name: string;
     ExcludeAttr: integer;
-    FindHandle: THandle  platform;
-    FindData: TWin32FindData  platform;
+    FindHandle: THandle;
+    FindData: TWin32FindData;
   end;
 
 var
@@ -42,8 +42,8 @@ function FindMatchingFile(var F: TSearchRec): Integer;
 function GetAPPDir(DIR : string): string;
 function GetDIR(const PROGDIR: string; PROFDIR: string; FULLPATCH : boolean): string;
 function DirNameDistil(const Dir : string): string;
-function Upper(ch: AnsiChar): AnsiChar;
-function Lower(ch: AnsiChar): AnsiChar;
+function Upper(Ch: AnsiChar): AnsiChar; overload; inline;
+function Upper(Ch: WideChar): WideChar; overload; inline;
 function GetModule(Const Module: PChar): THandle;
 
 implementation
@@ -119,13 +119,14 @@ end;
 // Перевод символов в верхний регистр
 function Upper(ch: AnsiChar): AnsiChar;
 begin
-  if (ch in ['a'..'z']) then result := chr(ord(ch) - 32) else result := ch;
+  Result := Ch;
+  case Ch of 'a'..'z': Dec(Result, 32); end;
 end;
 
-// Перевод символов в нижний регистр
-function Lower(ch: AnsiChar): AnsiChar;
+function Upper(Ch: WideChar): WideChar;
 begin
-  if (ch in ['A'..'Z']) then result := chr(ord(ch) + 32) else result := ch;
+  Result := Ch;
+  case Ch of 'a'..'z': Result := WideChar(Word(Ch) and $FFDF); end;
 end;
 
 // -----------------------------------------------------

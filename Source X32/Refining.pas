@@ -120,7 +120,7 @@ implementation
 // *******************************************
 
 // Функция поиска DNS записи в UDP запросах
-function DNS(const LpBuf: WSABuf; var Name : String; var HTTPS: boolean): boolean;
+function DNS(const Buf: PAnsiChar; Len: Cardinal; var Name : String; var HTTPS: boolean): boolean;
 const
   SEARSH   : array [0..11] of Byte = ($FF,$FF,$01,$00,$00,$01,$00,$00,$00,$00,$00,$00); // ID + флаги
   SEARCHM  : array [0..11] of Byte = ($01,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00); // Маска поиска
@@ -135,96 +135,96 @@ begin
   Cmp := False;
   P := 0;
 
-  if LpBuf.Len > 11 then                            // Если размер данных больше 11
+  if Len > 11 then                                  // Если размер данных больше 11
   begin
-    for X := 0 to LpBuf.Len - 11 do                // Цикл проверки буфера от начала
+    for X := 0 to Len - 11 do                       // Цикл проверки буфера от начала
     begin
       for I := 0 to 11 do                           // Цикл проверки последовательности
       begin
         if SEARCHM[i] = $01 then Continue;
-        Cmp := Byte(LpBuf.Buf[X + I]) = SEARSH[i];  // Сравнить байты
+        Cmp := Byte(Buf[X + I]) = SEARSH[i];        // Сравнить байты
         if Cmp = False then break;                  // Прервать цикл при первом же отличии
       end;
       if Cmp = True then 
       begin
-        P := X + 12;               // Положение размера первой метки в данных
-        Break;                     // Прервать цикл
+        P := X + 12;                                // Положение размера первой метки в данных
+        Break;                                      // Прервать цикл
       end;
     end;
 
-    if Cmp = True then                              // Декодирование меток
+    if Cmp = True then                                     // Декодирование меток
     begin
-      while (P < LpBuf.Len) do
+      while (P < Len) do
       begin
-        L := Byte(LpBuf.Buf[P]);                                            // Считать размер метки
-        Inc(P, 1);                                                          // Перейти на позицию метки
-        if (L = 0) then Break;                                              // Прервать цикл если метка нулевая или если конец меток
-        if (Name <> '') then  Name := Name + '.';                           // Добавить точку после каждой метки
-        for I := P to P + L - 1 do Name := Name + LpBuf.Buf[I];             // Считать метку из буфера
-        Inc(P, L);                                                          // Увеличить P на L (перейти на позицию размера следующей метки)
+        L := Byte(Buf[P]);                                 // Считать размер метки
+        Inc(P, 1);                                         // Перейти на позицию метки
+        if (L = 0) then Break;                             // Прервать цикл если метка нулевая или если конец меток
+        if (Name <> '') then  Name := Name + '.';          // Добавить точку после каждой метки
+        for I := P to P + L - 1 do Name := Name + Buf[I];  // Считать метку из буфера
+        Inc(P, L);                                         // Увеличить P на L (перейти на позицию размера следующей метки)
       end;
     end;
 
     if Cmp = True then             // Определение типа записи HTTPS
     begin
-      if (Byte(LpBuf.Buf[LpBuf.Len-3]) = $41) and (Byte(LpBuf.Buf[LpBuf.Len-1]) = $01) then HTTPS := True else HTTPS := False;
+      if (Byte(Buf[Len-3]) = $41) and (Byte(Buf[Len-1]) = $01) then HTTPS := True else HTTPS := False;
     end;
   end;
   Result := Cmp;
 end;
 
-// Функция поиска положения адреса в HTTP запросах
-function Host(const LpBuf: WSABuf; var AddrPos: integer): boolean;
+function ScanTCP(const Buf: PAnsiChar; Len: Cardinal; var AddrPos: integer): boolean;
 const
-  SEARSH   : array [0..15] of Byte = ($48,$54,$54,$50,$2F,$31,$2E,$31,$0D,$0A,$48,$6F,$73,$74,$3A,$20); // HTTP/1.1 + перевод строки + Host: + пробел
-  SEARCHM  : array [0..15] of Byte = ($00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$01,$00,$00,$00,$00,$00); // Маска поиска
+  CHSEARSH   : array [0..5] of Byte = ($16,$03,$01,$FF,$FF,$01); // Тип + Версия (3.1 , 3.2 , 3.3) + Размер + Тип сообщения
+  CHSEARCHM  : array [0..5] of Byte = ($00,$00,$01,$01,$01,$00); // Маска поиска (любая версия, любой размер)
+
+  HTSEARSH   : array [0..15] of Byte = ($48,$54,$54,$50,$2F,$31,$2E,$31,$0D,$0A,$48,$6F,$73,$74,$3A,$20); // HTTP/1.1 + перевод строки + Host: + пробел
+  HTSEARCHM  : array [0..15] of Byte = ($00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$01,$00,$00,$00,$00,$00); // Маска поиска
+
 var
-  Cmp : boolean;
   i : integer;
   X : integer;
-begin
-  AddrPos := 0;
-  Cmp := False;
-  if LpBuf.Len > 15 then
-  begin
-    for X := 0 to LpBuf.Len - 15 do                 // Цикл проверки буфера от начала
-    begin
-      for i := 0 to 15 do                           // Цикл проверки последовательности
-      begin
-        if SEARCHM[i] = $01 then Continue;
-        Cmp := Byte(LpBuf.Buf[X + i]) = SEARSH[i];
-        if Cmp = False then break;
-      end;
-      if Cmp = True then 
-      begin
-        AddrPos := X + 16;         // Положение адреса в данных
-        Break;
-      end;  
-    end;
-  end;
-  Result := Cmp;
-end;
+  ClientHello : boolean;
+  Host : boolean;
 
-// Функция поиска идентификатора сообщения ClientHello в HTTPS запросах
-function ClientHello(const LpBuf: WSABuf): boolean;
-const
-  SEARSH   : array [0..5] of Byte = ($16,$03,$01,$FF,$FF,$01); // Тип + Версия + Размер + Тип сообщения
-  SEARCHM  : array [0..5] of Byte = ($00,$00,$01,$01,$01,$00); // Маска поиска
-var
-  Cmp : boolean;
-  i : integer;
 begin
-  Cmp := False;
-  if LpBuf.Len > 5 then
+
+  AddrPos := 0;
+  Result := False;
+  ClientHello := False;
+  Host := False;
+
+  // --- Поиск ClientHello --- //
+  if Len > 5 then
   begin
     for i := 0 to 5 do
     begin
-      if SEARCHM[i] = $01 then Continue;
-      Cmp := Byte(LpBuf.Buf[i]) = SEARSH[i];
-      if Cmp = False then break;
+      if CHSEARCHM[i] = $01 then Continue;                // Пропустить дальнейшие вычисления и начать сначала
+      ClientHello := Byte(Buf[i]) = CHSEARSH[i];   // Прервать цикл
+      if not ClientHello then Break;
     end;
   end;
-  Result := Cmp;
+
+  // --- Поиск HTTP-заголовка "Host: " после "HTTP/1.1" --- //
+  if (Len > 15) and not ClientHello then
+  begin
+    for X := 0 to Len - 15 do                       // Цикл проверки буфера от начала
+    begin
+      for i := 0 to 15 do                           // Цикл проверки последовательности
+      begin
+        if HTSEARCHM[i] = $01 then Continue;
+        Host := Byte(Buf[X + i]) = HTSEARSH[i];
+        if not Host then Break;
+      end;
+      if Host = True then
+      begin
+        AddrPos := X + 16;                          // Положение адреса в данных
+        Break;
+      end;
+    end;
+  end;
+
+  if ClientHello or Host then Result := True;
 end;
 
 // Модифицированная функция WSASend. Проверят содержимое буфера, закрывает сокет или отправляет данные в подключенный сокет.
@@ -238,35 +238,30 @@ Var
   Cmp : boolean;
   X, Y: integer;
   AddrPos : Integer;
-
 begin
   Cmp := False;
-  // Врианты результата выполнения функции WSASend
-  // 0 - выполнена без ошибок. 10050 - Сеть не работает. 10053 - Соединение прервано. 10057 - Сокет не подключен.
-  Result := SOCETERROR;
+  Result := SOCETERROR;     // 10054
   AddrPos := 0;
-
-  if ClientHello(lpBuffers) or Host(lpBuffers, AddrPos) then
+  if ScanTCP(lpBuffers.buf, lpBuffers.len, AddrPos) then
   begin
-    // Цикл сравнения содержимого буфера со списком
-    for I := 0 to REFINELISTNUM - 1 do
+    for I := 0 to REFINELISTNUM - 1 do                                        // Цикл сравнения содержимого буфера со списком
     begin
-      for X := AddrPos to lpBuffers.Len - REFINELIST[I].len do
+      for X := AddrPos to lpBuffers.Len - REFINELIST[I].len do                // Начать с позии AddrPos
       begin
         for Y := 0 to REFINELIST[I].len - 1 do
         begin
-          Cmp := Upper(lpBuffers.Buf[X+Y]) = Upper(REFINELIST[I].buf[Y]);
-          if Cmp = False then break;
+          Cmp := Upper(lpBuffers.buf[X+Y]) = Upper(REFINELIST[I].buf[Y]);
+          if Cmp = False then Break;
         end;
-      if Cmp = True then break;
+      if Cmp = True then Break;
       end;
-    if Cmp = True then break;
+    if Cmp = True then Break;
     end;
   end;
 
   if Cmp = True then
   begin
-    SetLastError(10054);       //  10054 Сервер прервар соединение
+    SetLastError(10054);         // 10054 Сервер прервар соединение
     Exit;
   end;
 
@@ -295,7 +290,7 @@ begin
   Name := '';
   HostName := '';
 
-  if DNS(lpBuffers, HostName, HTTPS) then         // Если в данных DNS запроса
+  if DNS(lpBuffers.buf, lpBuffers.len, HostName, HTTPS) then        // Если в данных DNS запроса
   begin
     for I := 0 to REFINELISTNUM - 1 do
     begin
@@ -348,7 +343,7 @@ end;
 function Listen(s: TSocket; backlog: Integer): Integer; stdcall;
 begin
   Closesocket(s);
-  Result := 10050;
+  Result := 0;
 end;
 
 // Функция getaddrinfo для получения IP адреса узла из его имени

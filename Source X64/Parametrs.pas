@@ -16,6 +16,9 @@ type
     buf : array of AnsiChar;
   end;
 
+  // Объявление перечисляемого типа
+  TSection = (None, ScParameters, ScGeneral, ScDirList, ScFileList, ScRefineList);
+
 var
   AppPatch  : array [0..MAX_PATH] of Char; // Переменная для хранения полного пути к программе
   FileName  : string;                      // Переменная для хранения полного имени файла
@@ -37,6 +40,7 @@ var
   ECHOFF : boolean;          // Переменная для отключения ECH и DoH
   DNSOFF : boolean;          // Переменная для отключения использования системной службы DNS  
   FPATCH : boolean;          // Переменная для включения абсолютного пути
+  POLOFF : boolean;          // Переменная для отключения чтения политик
 
   FILELIST     : array of String;  // Массив списка файлов
   DELDIRLIST   : array of String;  // Массив списка директорий для удаления
@@ -49,6 +53,8 @@ var
 
   REFINELIST : array of TDomainList;  // Массив записей для обнуления запросов к гугле и его доменам
   REFINELISTNUM : integer;            // Число эдементов массива списка обнуления
+
+  Section: TSection;
 
 procedure READPARAM;
 procedure DDelete;
@@ -73,13 +79,22 @@ function GetParam(const IniLine : string; var IniParam : string): boolean;
 var
   Len    : Integer;
   GetPos : Integer;
+  I : Integer;
+const
+  SectionName: array [1..5] of string = ('[Parameters]', '[General]', '[DirList]', '[FileList]', '[RefineList]');
+
 begin
   Result := False;
-  Len := Length(IniLine);
-  if Len = 0 then exit;
-  GetPos := XPOS('=', IniLine) + 1;
-  if (GetPos = 1) or (XPOS(';', IniLine) = 1) then Exit;
-  IniParam := Copy(IniLine, GetPos, Len - GetPos + 1);
+  Len := Length(IniLine);                                   // Определить длину записи параметра
+  if Len = 0 then Exit;                                     // Выход если строка пустая
+  if IniLine[1] = ';' then Exit;                            // Выход если комментарий
+  if IniLine[1] = '[' then                                  // Если начало имени секции
+  begin
+    for I := 1 to 5 do if XPOS(SectionName[I], IniLine) = 1 then Section := TSection(I);
+  end;
+  GetPos := XPOS('=', IniLine) + 1;                         // Определить положение значения параметра в записи параметра
+  if GetPos = 1 then Exit;                                  // Выход если в строке нет параметра (нет знака =)
+  IniParam := Copy(IniLine, GetPos, Len - GetPos + 1);      // Скопировать в результат из записи всё после знака '='
   Result := True;
 end;
 
@@ -129,6 +144,7 @@ begin
   ECHOFF := False;                              // Значение параметра по умолчанию
   DNSOFF := True;                               // Значение параметра по умолчанию  
   FPATCH := True;                               // Значение параметра по умолчанию
+  POLOFF := True;                               // Значение параметра по умолчанию
 
   DATADIR   := '';
   CACHEDIR  := '';
@@ -139,6 +155,8 @@ begin
   DIRLISTNUM := 0;
   FILELISTNUM := 0;
   REFINELISTNUM := 0;
+
+  Section := None;
 
   GetModuleFileName(HInstance, AppPatch, SizeOF(AppPatch));  // Определить путь к dll
   IniName := GetIniName(AppPatch);                           // Получить путь к ini файлу
@@ -153,51 +171,69 @@ begin
     Readln(IniFile, IniLine);                   // Прочитат строку в переменную IniLine
     if GetParam(IniLine, IniParam) = true then  // Извлечь из строки значение параметра
     begin
-      if XPOS('REGOFF=', IniLine) <> 0 then REGOFF := IniParam = '1';
-      if XPOS('AIDOFF=', IniLine) <> 0 then AIDOFF := IniParam = '1';
-      if XPOS('DIROFF=', IniLine) <> 0 then DIROFF := IniParam = '1';
-      if XPOS('RMDISK=', IniLine) <> 0 then RMDISK := IniParam = '1';
-      if XPOS('REFINE=', IniLine) <> 0 then REFINE := IniParam = '1';
-      if XPOS('SPFOLD=', IniLine) <> 0 then SPFOLD := IniParam = '1';
-      if XPOS('BCTOFF=', IniLine) <> 0 then BCTOFF := IniParam = '1';
-      if XPOS('ECHOFF=', IniLine) <> 0 then ECHOFF := IniParam = '1';
-      if XPOS('DNSOFF=', IniLine) <> 0 then DNSOFF := IniParam = '1';
-      if XPOS('APPDIR=', IniLine) <> 0 then FPATCH := IniParam = '1';
 
-      if XPOS('DATADIR=', IniLine) <> 0 then if IniParam <> '' then DATADIR := IniParam;
-      if XPOS('CACHEDIR=', IniLine) <> 0 then if IniParam <> '' then CACHEDIR := IniParam;
-      if XPOS('SPECFOLDER=', IniLine) <> 0 then if IniParam <> '' then SPECFOLDER := IniParam;
-      if XPOS('RUNPARAM=', IniLine) <> 0 then if IniParam <> '' then RUNPARAM := IniParam;
-      if XPOS('COMPNAME=', IniLine) <> 0 then if IniParam <> '' then COMPNAME := IniParam;
-
-        // Заполнение массивов из списка удаления директорий
-      if XPOS('DeleteDir', IniLine) <> 0 then if IniParam <> '' then
+      if Section = ScParameters then
       begin
-        if DATADIR <> '' then REPLACE(IniParam, DATADIR);
-        DIRLISTNUM := DIRLISTNUM + 1;
-        SetLength(DELDIRLIST,DIRLISTNUM);
-        SetLength(BLOCKDIRLIST,DIRLISTNUM);
-        DELDIRLIST[DIRLISTNUM-1] := IniParam;
-        BLOCKDIRLIST[DIRLISTNUM-1] := DirNameDistil(IniParam);
+        if XPOS('REGOFF=', IniLine) <> 0 then REGOFF := IniParam = '1';
+        if XPOS('AIDOFF=', IniLine) <> 0 then AIDOFF := IniParam = '1';
+        if XPOS('DIROFF=', IniLine) <> 0 then DIROFF := IniParam = '1';
+        if XPOS('RMDISK=', IniLine) <> 0 then RMDISK := IniParam = '1';
+        if XPOS('REFINE=', IniLine) <> 0 then REFINE := IniParam = '1';
+        if XPOS('SPFOLD=', IniLine) <> 0 then SPFOLD := IniParam = '1';
+        if XPOS('BCTOFF=', IniLine) <> 0 then BCTOFF := IniParam = '1';
+        if XPOS('ECHOFF=', IniLine) <> 0 then ECHOFF := IniParam = '1';
+        if XPOS('DNSOFF=', IniLine) <> 0 then DNSOFF := IniParam = '1';
+        if XPOS('POLOFF=', IniLine) <> 0 then POLOFF := IniParam = '1';
+        if XPOS('APPDIR=', IniLine) <> 0 then FPATCH := IniParam = '1';
+        if XPOS('POLOFF=', IniLine) <> 0 then POLOFF := IniParam = '1';
+      end;
+
+      if Section = ScGeneral then
+      begin
+        if XPOS('DATADIR=', IniLine) <> 0 then if IniParam <> '' then DATADIR := IniParam;
+        if XPOS('CACHEDIR=', IniLine) <> 0 then if IniParam <> '' then CACHEDIR := IniParam;
+        if XPOS('SPECFOLDER=', IniLine) <> 0 then if IniParam <> '' then SPECFOLDER := IniParam;
+        if XPOS('RUNPARAM=', IniLine) <> 0 then if IniParam <> '' then RUNPARAM := IniParam;
+        if XPOS('COMPNAME=', IniLine) <> 0 then if IniParam <> '' then COMPNAME := IniParam;
+      end;
+
+      // Заполнение массивов из списка удаления директорий
+      if Section = ScDirList then
+      begin
+        if XPOS('DeleteDir', IniLine) <> 0 then if IniParam <> '' then
+        begin
+          if DATADIR <> '' then REPLACE(IniParam, DATADIR);
+          DIRLISTNUM := DIRLISTNUM + 1;
+          SetLength(DELDIRLIST,DIRLISTNUM);
+          SetLength(BLOCKDIRLIST,DIRLISTNUM);
+          DELDIRLIST[DIRLISTNUM-1] := IniParam;
+          BLOCKDIRLIST[DIRLISTNUM-1] := DirNameDistil(IniParam);
+        end;
       end;
 
       // Заполнение массива из списка удаления файлов
-      if XPOS('DeleteFile', IniLine) <> 0 then if IniParam <> '' then
+      if Section = ScFileList then
       begin
-        if DATADIR <> '' then REPLACE(IniParam, DATADIR);  // Заменить %DATADIR% на значение из параметра DATADIR
-        FILELISTNUM := FILELISTNUM + 1;
-        SetLength(FILELIST,FILELISTNUM);
-        FILELIST[FILELISTNUM-1] := IniParam;
+        if XPOS('DeleteFile', IniLine) <> 0 then if IniParam <> '' then
+        begin
+          if DATADIR <> '' then REPLACE(IniParam, DATADIR);  // Заменить %DATADIR% на значение из параметра DATADIR
+          FILELISTNUM := FILELISTNUM + 1;
+          SetLength(FILELIST,FILELISTNUM);
+          FILELIST[FILELISTNUM-1] := IniParam;
+        end;
       end;
 
       // Заполнить массив записей из списка обнуления запросов к гугло и его доменам
-      if XPOS('NullDomain', IniLine) <> 0 then if IniParam <> '' then
+      if Section = ScRefineList then
       begin
-        REFINELISTNUM := REFINELISTNUM + 1;
-        SetLength(REFINELIST, REFINELISTNUM);
-        REFINELIST[REFINELISTNUM-1].len := Length(IniParam);
-        SetLength(REFINELIST[REFINELISTNUM-1].buf, REFINELIST[REFINELISTNUM-1].len);
-        AnsiString(REFINELIST[REFINELISTNUM-1].buf) := Ansistring(IniParam);
+        if XPOS('NullDomain', IniLine) <> 0 then if IniParam <> '' then
+        begin
+          REFINELISTNUM := REFINELISTNUM + 1;
+          SetLength(REFINELIST, REFINELISTNUM);
+          REFINELIST[REFINELISTNUM-1].len := Length(IniParam);
+          SetLength(REFINELIST[REFINELISTNUM-1].buf, REFINELIST[REFINELISTNUM-1].len);
+          AnsiString(REFINELIST[REFINELISTNUM-1].buf) := Ansistring(IniParam);
+        end;
       end;
 
       end;

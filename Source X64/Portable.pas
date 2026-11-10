@@ -79,6 +79,9 @@ type
   // Обявление типа фукции с параметрами вызова и возврата соответующими оригинальной функции PSStringFromPropertyKey
   PSStringFPropKey = function(const pkey: PROPERTYKEY; psz: PWideChar; cch: LongWord): HRESULT ; stdcall;
 
+  // Обявление типа фукции с параметрами вызова и возврата соответующими оригинальной функции RegOpenKeyExW
+  OpenKeyExW = function (hKey: HKEY; lpSubKey: PWideChar; ulOptions: DWORD; samDesired: REGSAM; var phkResult: HKEY): Longint; stdcall;
+
 // Объявление константы с именем PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY
 // с типом данных DWORD и присвоение ей значения в соответствии с WinBase.h
 const PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY = DWORD ($00020007);
@@ -87,6 +90,8 @@ var
   RawUpdateProcThreadAttribute : UpdProcThrAttr;
   RawCreateKey  : CreateKey;
   RawPSStringFromPropertyKey : PSStringFPropKey;
+  RawRegOpenKeyExW : OpenKeyExW;
+
 
 { * Реализация прокси функций * }
 
@@ -102,7 +107,7 @@ begin
   SetHook(CMDCODE, 1);
 
   ARG := Result;
-  if (XPOS('-type=', ARG) = 0) and (XPOS('--portable', ARG) = 0) then
+  if (XPOS('--type=', ARG) = 0) and (XPOS('--portable', ARG) = 0) then
   begin
     GetModuleFileName(0, AppPatch, SizeOF(AppPatch));          // Получить полный путь (с именем файла)
     FileName := AppPatch;                                      // Имя выполняемой программы
@@ -356,6 +361,20 @@ begin
   Result := 0;
 end;
 
+function RegOpenKeyExW(hKey: HKEY; lpSubKey: PWideChar; ulOptions: DWORD; samDesired: REGSAM; var phkResult: HKEY): Longint; stdcall;
+begin
+  Result := 2;
+  if XPOS('Software\Policies', String(lpSubKey)) <> 0 then
+  begin
+    phkResult := 0;
+    Exit;
+  end;
+  SetHook(ROKCODE, 0);
+  Result := RawRegOpenKeyExW(hKey, lpSubKey, ulOptions, samDesired, phkResult);
+  SetHook(ROKCODE, 1);
+end;
+
+
 // Модифицированная функция NtCreateKey для блокировки записи в реестр
 function NtCreateKey(
                      KeyHandle : PHANDLE;                    // Указатель на переменную-дескриптор, которая получает дескриптор ключа.
@@ -367,9 +386,7 @@ function NtCreateKey(
                      Disposition:PULONG                      // указатель на переменную, которая получает значение, указывающее, был ли создан новый ключ или открыт существующий.
                      ): NTSTATUS; stdcall;
 begin
-  if DesiredAccess = 1 then DesiredAccess := 0;
-  if DesiredAccess = 3 then DesiredAccess := 0;
-  if DesiredAccess = 514 then DesiredAccess := 0;
+  if (DesiredAccess = 1) or (DesiredAccess = 3) or (DesiredAccess = 514) then DesiredAccess := 0;
   SetHook(KEYCODE, 0);
   Result := RawCreateKey(KeyHandle, DesiredAccess, ObjectAttributes, TitleIndex, ObjectClass, CreateOptions, Disposition);
   SetHook(KEYCODE, 1);
@@ -480,6 +497,12 @@ begin
   CodeHook(Addr(Proc), ADDR(LogonUserW));                               // Подмена адреса точки входа функции в процессе на адрес функции из DLL
   Addr(Proc) := GetProcAddress(DLLHandle, 'LogonUserW');                // Определить адрес функции
   CodeHook(Addr(Proc), ADDR(LogonUserW));                               // Подмена адреса точки входа функции в процессе на адрес функции из DLL
+  // Перехват вызова функций чтения из реестра   
+  if POLOFF = TRUE then begin
+  Addr(Proc) := GetProcAddress(DLLHandle, 'RegOpenKeyExW');             // Определить адрес функции
+  CodeHook(Addr(Proc), ADDR(RegOpenKeyExW), 10);                        // Подмена адреса точки входа функции в процессе на адрес функции из DLL
+  ADDR(RawRegOpenKeyExW) := ADDR(Proc);
+  end;
   // Перехват вызова функций записи в реестр 
   if REGOFF = TRUE then begin
   Addr(Proc) := GetProcAddress(DLLHandle, 'RegCreateKeyA');             // Определить адрес функции
