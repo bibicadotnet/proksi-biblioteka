@@ -238,7 +238,10 @@ Var
   Cmp : boolean;
   X, Y: integer;
   AddrPos : Integer;
-
+begin
+  Cmp := False;
+  Result := SOCETERROR;     // 10054
+  AddrPos := 0;
   if ScanTCP(lpBuffers.buf, lpBuffers.len, AddrPos) then
   begin
     for I := 0 to REFINELISTNUM - 1 do                                        // Цикл сравнения содержимого буфера со списком
