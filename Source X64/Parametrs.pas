@@ -158,7 +158,7 @@ begin
 
   Section := None;
 
-  GetModuleFileName(HInstance, AppPatch, SizeOF(AppPatch));  // Определить путь к dll
+  GetModuleFileName(HInstance, AppPatch, Length(AppPatch));  // Определить путь к dll. SizeOf(AppPatch) заменено на Length(AppPatch) по замечанию Kernel Flow
   IniName := GetIniName(AppPatch);                           // Получить путь к ini файлу
 
   // Чтение параметров из ини файла

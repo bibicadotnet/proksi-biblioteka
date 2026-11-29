@@ -109,7 +109,7 @@ begin
   ARG := Result;
   if (XPOS('--type=', ARG) = 0) and (XPOS('--portable', ARG) = 0) then
   begin
-    GetModuleFileName(0, AppPatch, SizeOF(AppPatch));          // Получить полный путь (с именем файла)
+    GetModuleFileName(0, AppPatch, Length(AppPatch));          // Получить полный путь (с именем файла). SizeOf(AppPatch) заменено на Length(AppPatch) по замечанию Kernel Flow
     FileName := AppPatch;                                      // Имя выполняемой программы
     ExeDir := GetAPPDir(AppPatch);                             // Получить путь к директории (без имени файла)
     PARAMS := ADDParam(ARG + ' ');                             // Добавить параметры к уже полученным
