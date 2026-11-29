@@ -45,7 +45,7 @@ var
   DLLHandle : THandle;                         // Переменная типа THandle (соответствует DWORD)
   SysPatch  : array [0..MAX_PATH] of Char;     // Переменная для хранения пути
 begin
-  GetSystemDirectory(SysPatch, SizeOf(SysPatch));                          // Определить Путь к системной директории
+  GetSystemDirectory(SysPatch, Length(SysPatch));                          // Определить Путь к системной директории. SizeOf(SysPatch) заменено на Length(SysPatch) по замечанию Kernel Flow.
   FileName :=  SysPatch + '\version.dll';                                  // Получить полное имя файла
   DLLHandle := LoadLibrary(pchar(FileName));                               // Загрузить библиотеку и получить её идентификатор
   Proc[1] := GetProcAddress(DLLHandle, 'GetFileVersionInfoSizeW');   // Определить адрес функции
