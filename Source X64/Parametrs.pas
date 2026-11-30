@@ -183,7 +183,6 @@ begin
         if XPOS('BCTOFF=', IniLine) <> 0 then BCTOFF := IniParam = '1';
         if XPOS('ECHOFF=', IniLine) <> 0 then ECHOFF := IniParam = '1';
         if XPOS('DNSOFF=', IniLine) <> 0 then DNSOFF := IniParam = '1';
-        if XPOS('POLOFF=', IniLine) <> 0 then POLOFF := IniParam = '1';
         if XPOS('APPDIR=', IniLine) <> 0 then FPATCH := IniParam = '1';
         if XPOS('POLOFF=', IniLine) <> 0 then POLOFF := IniParam = '1';
       end;
