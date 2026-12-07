@@ -157,7 +157,7 @@ function CreateDirectoryW(lpPathName: PWideChar; lpSecurityAttributes: PSecurity
 function CreateDirectoryW; external kernel32 name 'CreateDirectoryW';
 
 function CreateDirectoryA(lpPathName: PAnsiChar; lpSecurityAttributes: PSecurityAttributes): BOOL; stdcall;
-function CreateDirectoryA external kernel32 name 'CreateDirectoryA';
+function CreateDirectoryA; external kernel32 name 'CreateDirectoryA';
 
 function CreateFileMapping(hFile: THandle; lpFileMappingAttributes: PSecurityAttributes;
                            flProtect, dwMaximumSizeHigh, dwMaximumSizeLow: DWORD; lpName: PWideChar): THandle; stdcall;
