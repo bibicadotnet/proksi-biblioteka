@@ -239,7 +239,7 @@ begin
   Result := False;
   pDataOut.cbData := pDataIn.cbData;                                      // Размер выходных данных равен размеру входных
   pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataIn.cbData));       // Выделить фиксированную память для блока выходных данных
-  if pDataOut.pbData = 0 then Exit;                                       // Добавлено по замечанию Kernel Flow
+  if pDataOut.pbData = nil then Exit;                                       // Добавлено по замечанию Kernel Flow
   CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataIn.cbData);            // Скопировать входные данные в блок выходных данных
   Result := True;
 end;
@@ -258,7 +258,7 @@ begin
   Result := False;
   pDataOut.cbData := pDataIn.cbData;                                      // Размер выходных данных равен размеру входных
   pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataIn.cbData));       // Выделить фиксированную память для блока выходных данных
-  if pDataOut.pbData = 0 then Exit;                                       // Добавлено по замечанию Kernel Flow  
+  if pDataOut.pbData = nil then Exit;                                       // Добавлено по замечанию Kernel Flow  
   CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataIn.cbData);            // Скопировать входные данные в блок выходных данных
   Result := True;
 end;
