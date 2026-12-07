@@ -216,7 +216,7 @@ begin
       begin
         if HTSEARCHM[i] = $01 then Continue;
         Host := Byte(Buf[X + i]) = HTSEARSH[i];
-        if not Host or (X > 512) then Break;        // Ограничение чтобы исключить не нужную проверку данных
+        if not Host or (X > 512) then Break;        // Проверять первые 512 байт данных буфера.
       end;
       if Host = True then
       begin
