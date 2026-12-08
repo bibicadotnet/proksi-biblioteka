@@ -138,7 +138,7 @@ begin
 
   if Len > 11 then                                  // Если размер данных больше 11
   begin
-    for X := 0 to Len - 11 do                       // Цикл проверки буфера от начала
+    for X := 0 to Len - 12 do                       // Цикл проверки буфера от начала
     begin
       for I := 0 to 11 do                           // Цикл проверки последовательности
       begin
@@ -160,6 +160,8 @@ begin
         L := Byte(Buf[P]);                                            // Считать размер метки
         Inc(P, 1);                                                    // Перейти на позицию метки
         if (L = 0) then Break;                                        // Прервать цикл если метка нулевая или если конец меток
+        if (L and $C0) <> 0 then Break;                               // Пропускать упакованные метки. Kernel Flow
+        if P + L > Len then Break;                                    // Kernel Flow
         if (Name <> '') then  Name := Name + '.';                     // Добавить точку после каждой метки
         for I := P to P + L - 1 do Name := Name + Char(Buf[I]);       // Считать метку из буфера
         Inc(P, L);                                                    // Увеличить P на L (перейти на позицию размера следующей метки)
@@ -174,7 +176,7 @@ begin
   Result := Cmp;
 end;
 
-function ScanTCP(const Buf: PAnsiChar; Len: Cardinal; var AddrPos: integer): boolean;
+function ScanTCP(const Buf: PAnsiChar; Len: Cardinal; var AddrPos: Cardinal): boolean;
 const
   CHSEARSH   : array [0..5] of Byte = ($16,$03,$01,$FF,$FF,$01); // Тип + Версия (3.1 , 3.2 , 3.3) + Размер + Тип сообщения
   CHSEARCHM  : array [0..5] of Byte = ($00,$00,$01,$01,$01,$00); // Маска поиска (любая версия, любой размер)
@@ -208,13 +210,13 @@ begin
   // --- Поиск HTTP-заголовка "Host: " после "HTTP/1.1" --- //
   if (Len > 15) and not ClientHello then
   begin
-    for X := 0 to Len - 15 do                     // Цикл проверки буфера от начала
+    for X := 0 to Len - 16 do                     // Цикл проверки буфера от начала
     begin
       for i := 0 to 15 do                         // Цикл проверки последовательности
       begin
         if HTSEARCHM[i] = $01 then Continue;
         Host := Byte(Buf[X + i]) = HTSEARSH[i];
-        if not Host then Break;
+        if not Host or (X > 512) then Break;      // Не проверять весь буффер если данных в нём больше 512 байт
       end;
       if Host = True then
       begin
@@ -236,7 +238,7 @@ Var
   I: integer;
   Cmp : boolean;
   X, Y: integer;
-  AddrPos : integer;
+  AddrPos : Cardinal;
 begin
   Cmp := False;
   // Врианты результата выполнения функции WSASend
@@ -249,6 +251,7 @@ begin
     // Цикл сравнения содержимого буфера со списком
     for I := 0 to REFINELISTNUM - 1 do
     begin
+      if lpBuffers.Len < (REFINELIST[I].len + AddrPos) then Continue;         // Пропустить если имя домена длинней чем размер данных
       for X := AddrPos to lpBuffers.Len - REFINELIST[I].len do
         begin
         for Y := 0 to REFINELIST[I].len - 1 do

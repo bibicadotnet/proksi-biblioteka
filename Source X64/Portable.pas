@@ -158,7 +158,7 @@ end;
 // Это модифицированная функция-заглушка. Отключает в браузере использование системного DNS-клиента
 function GetComputerNameExW(NameType: TComputerNameFormat; lpBuffer: PWideChar; var nSize: DWORD): BOOL; stdcall;
 begin
-  lpBuffer[0] := #0000;
+  if (lpBuffer <> nil) and (nSize > 0) then lpBuffer[0] := #0000; // Добавлено по замечанию Kernel Flow
   nSize := 0;
   Result := False;
 end;
@@ -241,10 +241,12 @@ function CryptProtectData  (
                             ): BOOL; stdcall;
 
 begin
+  Result := False;
   pDataOut.cbData := pDataIn.cbData;                                      // Размер выходных данных равен размеру входных
-  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataIn.cbData));       // Выделить фиксированную память для блока выходных данных
-  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataIn.cbData);            // Скопировать входные данные в блок выходных данных
-  result := TRUE;
+  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataOut.cbData));      // Выделить фиксированную память для блока выходных данных
+  if pDataOut.pbData = nil then Exit;                                       // Добавлено по замечанию Kernel Flow
+  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataOut.cbData);           // Скопировать входные данные в блок выходных данных
+  Result := True;
 end;
 
 // Модифицированная функция CryptUnprotectData. Входные данные передаются в выходные без дешифрования.
@@ -258,10 +260,12 @@ function CryptUnprotectData(
                             var pDataOut: DATA_BLOB                       // указатель на структуру pDataOut типа DATA_BLOB с выходными данными
                             ): BOOL; stdcall;
 begin
+  Result := False;
   pDataOut.cbData := pDataIn.cbData;                                      // Размер выходных данных равен размеру входных
-  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataIn.cbData));       // Выделить фиксированную память для блока выходных данных
-  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataIn.cbData);            // Скопировать входные данные в блок выходных данных
-  result := TRUE;
+  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataOut.cbData));      // Выделить фиксированную память для блока выходных данных
+  if pDataOut.pbData = nil then Exit;                                       // Добавлено по замечанию Kernel Flow
+  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataOut.cbData);           // Скопировать входные данные в блок выходных данных
+  Result := True;
 end;
 
 function RegCreateKeyA(hKey: HKEY; lpSubKey: PAnsiChar; var phkResult: HKEY): Longint; stdcall;
@@ -400,7 +404,7 @@ var
   I: integer;
   Cmp : boolean;
 begin
-  PathName := PWIDECHAR(lpPathName);                         // Взять имя директории из указателя
+  PathName := String(lpPathName);                            // Взять имя директории из указателя
   Cmp := False;                                              // Снять флаг
   Result := True;
   if DIROFF = True then for I := 0 to DIRLISTNUM - 1 do      // Цикл сравнения имени директории со списком
@@ -412,9 +416,9 @@ begin
   if XPOS('BrowserMetrics', PathName) <> 0 then Cmp := True;
   if Cmp = True then Exit;
   // Если флаг не установлен выполнить функции CreateDirectoryW
-  SetHook(CRDCODE, 0);
-  Result := CreateDirectoryW(lpPathName, lpSecurityAttributes);
-  SetHook(CRDCODE, 1);
+  // SetHook(CRDCODE, 0);
+  Result := CreateDirectoryA(PAnsiChar(Ansistring(PathName)), lpSecurityAttributes);
+  // SetHook(CRDCODE, 1);
 end;
 
 // Модифицированная функция для получения имени файла из его указателя
@@ -425,20 +429,23 @@ var
   pMem : pointer;
   NameLen : DWORD;
 begin
+  Result := 0;
   NameLen := 0;
+  if (lpszFilePath = nil) or (cchFilePath = 0) then Exit;              // Добавлено по замечанию Kernel Flow
   SetLength(lpFilename, cchFilePath);
   hFileMap := CreateFileMapping(hFile, nil, PAGE_READONLY, 0, 0, nil); // Создать объект "проецируемый в память файл"
   if (hFileMap <> 0) then // Если объект создан, тогда
   begin
-    pMem := MapViewOfFile(hFileMap, FILE_MAP_READ, 0, 0, 1); // отобразить файл в адресном пространстве (чтобы получить имя файла)
-    if (pMem <> nil) then // если успешно, тогда
+    pMem := MapViewOfFile(hFileMap, FILE_MAP_READ, 0, 0, 1);           // отобразить файл в адресном пространстве (чтобы получить имя файла)
+    if (pMem <> nil) then                                              // если успешно, тогда
       begin
         NameLen := GetMappedFileNameW(GetCurrentProcess, pMem, ADDR(lpFilename[0]), cchFilePath); // получить имя файла в виде пути к имени устройства
         if (NameLen <> 0) then CopyMemory(lpszFilePath, ADDR(lpFilename[0]), (NameLen + 1) * 2);  // если имя получено скопировать его и завершающий символ в указатель
-        UnmapViewOfFile(pMem); // Отключить отображение файла в адресном пространстве
+        UnmapViewOfFile(pMem);                                        // Отключить отображение файла в адресном пространстве
       end;
-    CloseHandle(hFileMap); // Освободить идентификатор объекта
+    CloseHandle(hFileMap);                                            // Освободить идентификатор объекта
   end;
+  if NameLen = cchFilePath then NameLen := cchFilePath - 1;           // Добавлено по замечанию Kernel Flow
   Result := NameLen;
 end;
 

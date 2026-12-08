@@ -124,7 +124,7 @@ begin
 
   // Записать код прыжка в начало исходной функци
   WriteProcessMemory(INVHANDLE, OldProcAddress, ADDR(CODE), 14, VALUE);
-  FlushInstructionCache(INVHANDLE, OldProcAddress, 14)
+  //FlushInstructionCache(INVHANDLE, OldProcAddress, 14)
 end;
 
 // Включить или Отключить перхват
@@ -134,7 +134,7 @@ var
 begin
   if OPT = 0 then WriteProcessMemory(INVHANDLE, HOOK.FUNCADDRES, ADDR(HOOK.OLDDATA), 14, VALUE);
   if OPT = 1 then WriteProcessMemory(INVHANDLE, HOOK.FUNCADDRES, ADDR(HOOK.NEWDATA), 14, VALUE);
-  FlushInstructionCache(INVHANDLE, HOOK.FUNCADDRES, 14)
+  //FlushInstructionCache(INVHANDLE, HOOK.FUNCADDRES, 14)
 end;
 
 end.
