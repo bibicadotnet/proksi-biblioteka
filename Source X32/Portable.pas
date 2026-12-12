@@ -435,9 +435,12 @@ end;
 
 // Модифицированная функция SHGetFolderPathW для указания своего пути к спецпапкам
 function SHGetFolderPathW(hwnd: HWND; csidl: Integer; hToken: THandle; dwFlags: DWord; pszPath: PWideChar): HRESULT; stdcall;
+var
+  Folder: String;
 begin
   if SPECFOLDER = '' then SPECFOLDER := 'nul';
-  CopyMemory(pszPath, PwideChar(WideString(SPECFOLDER)), (Length(SPECFOLDER) + 1) * 2);
+  Folder := GetDIR('', SPECFOLDER, True);
+  CopyMemory(pszPath, PwideChar(WideString(Folder)), (Length(Folder) + 1) * 2);
   if SPECFOLDER = 'nul' then Result := E_ABORT  else Result := S_OK;
 end;
 
@@ -475,7 +478,7 @@ begin
   end;
 
   Addr(Proc) := GetProcAddress(DLLHandle, 'CreateDirectoryW');          // Определить адрес функции
-  CodeHook(Addr(Proc), ADDR(CreateDirectory), 4);                       // Подмена адреса точки входа функции в процессе на адрес функции из DLL
+  CodeHook(Addr(Proc), ADDR(Portable.CreateDirectory), 4);              // Подмена адреса точки входа функции в процессе на адрес функции из DLL
 
   if (OS > 1) and (RMDISK = TRUE) then begin
   Addr(Proc) := GetProcAddress(DLLHandle, 'GetFinalPathNameByHandleW'); // Определить адрес функции

@@ -253,21 +253,21 @@ begin
     begin
       if lpBuffers.Len < (REFINELIST[I].len + AddrPos) then Continue;         // Пропустить если имя домена длинней чем размер данных
       for X := AddrPos to lpBuffers.Len - REFINELIST[I].len do
-        begin
+      begin
         for Y := 0 to REFINELIST[I].len - 1 do
-          begin
+        begin
           Cmp := Upper(lpBuffers.Buf[X+Y]) = Upper(REFINELIST[I].buf[Y]);
           if Cmp = False then break;
-          end;
-        if Cmp = True then break;
         end;
-    if Cmp = True then break;
+        if Cmp = True then break;
+      end;
+      if Cmp = True then break;
     end;
   end;
 
   if Cmp = True then
   begin
-    SetLastError(10054);    // Чтобы правильно закрыть сокет.
+    SetLastError(10054);    // 10054 - соединение сброшено удаленной стороной
     Exit;
   end;
 
@@ -310,7 +310,7 @@ begin
 
   if Cmp = True then
   begin
-    SetLastError(10054);    // Чтобы правильно закрыть сокет.
+    SetLastError(10054);    // 10054 - соединение сброшено удаленной стороной
     Exit;
   end;
 
@@ -337,7 +337,7 @@ begin
 
   if Cmp = True then
   begin
-    SetLastError(10050);    // Чтобы правильно закрыть сокет.
+    SetLastError(10050);    // 10054 - соединение сброшено удаленной стороной
     Exit;
   end;
 
