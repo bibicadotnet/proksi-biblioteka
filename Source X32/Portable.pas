@@ -475,7 +475,7 @@ begin
   end;
 
   Addr(Proc) := GetProcAddress(DLLHandle, 'CreateDirectoryW');          // Определить адрес функции
-  CodeHook(Addr(Proc), ADDR(CreateDirectory), 4);                       // Подмена адреса точки входа функции в процессе на адрес функции из DLL
+  CodeHook(Addr(Proc), ADDR(Portable.CreateDirectory), 4);              // Подмена адреса точки входа функции в процессе на адрес функции из DLL
 
   if (OS > 1) and (RMDISK = TRUE) then begin
   Addr(Proc) := GetProcAddress(DLLHandle, 'GetFinalPathNameByHandleW'); // Определить адрес функции
