@@ -451,9 +451,12 @@ end;
 
 // Модифицированная функция SHGetFolderPathW для указания своего пути к спецпапкам
 function SHGetFolderPathW(hwnd: HWND; csidl: Integer; hToken: THandle; dwFlags: DWord; pszPath: PWideChar): HRESULT; stdcall;
+var
+  Folder: String;
 begin
   if SPECFOLDER = '' then SPECFOLDER := 'nul';
-  CopyMemory(pszPath, PwideChar(WideString(SPECFOLDER)), (Length(SPECFOLDER) + 1) * 2);
+  Folder := GetDIR('', SPECFOLDER, True);
+  CopyMemory(pszPath, PwideChar(Folder), (Length(Folder) + 1) * 2);
   if SPECFOLDER = 'nul' then Result := E_ABORT  else Result := S_OK;
 end;
 
