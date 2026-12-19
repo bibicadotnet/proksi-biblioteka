@@ -238,9 +238,9 @@ function CryptProtectData  (
 begin
   Result := False;
   pDataOut.cbData := pDataIn.cbData;                                      // Размер выходных данных равен размеру входных
-  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataIn.cbData));       // Выделить фиксированную память для блока выходных данных
-  if pDataOut.pbData = nil then Exit;                                       // Добавлено по замечанию Kernel Flow
-  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataIn.cbData);            // Скопировать входные данные в блок выходных данных
+  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataOut.cbData));      // Выделить фиксированную память для блока выходных данных
+  if pDataOut.pbData = nil then Exit;                                     // Добавлено по замечанию Kernel Flow
+  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataOut.cbData);           // Скопировать входные данные в блок выходных данных
   Result := True;
 end;
 
@@ -257,9 +257,9 @@ function CryptUnprotectData(
 begin
   Result := False;
   pDataOut.cbData := pDataIn.cbData;                                      // Размер выходных данных равен размеру входных
-  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataIn.cbData));       // Выделить фиксированную память для блока выходных данных
-  if pDataOut.pbData = nil then Exit;                                       // Добавлено по замечанию Kernel Flow  
-  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataIn.cbData);            // Скопировать входные данные в блок выходных данных
+  pDataOut.pbData := PBYTE(LocalAlloc(LMEM_FIXED, pDataOut.cbData));      // Выделить фиксированную память для блока выходных данных
+  if pDataOut.pbData = nil then Exit;                                     // Добавлено по замечанию Kernel Flow  
+  CopyMemory(pDataOut.pbData, pDataIn.pbData, pDataOut.cbData);           // Скопировать входные данные в блок выходных данных
   Result := True;
 end;
 
