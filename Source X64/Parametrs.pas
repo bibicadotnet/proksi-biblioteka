@@ -88,7 +88,7 @@ begin
   Len := Length(IniLine);                                   // Определить длину записи параметра
   if Len = 0 then Exit;                                     // Выход если строка пустая
   if IniLine[1] = ';' then Exit;                            // Выход если комментарий
-  if IniLine[1] = '[' then                                  // Если начало имени секции
+  if (IniLine[1] = '[') and (XPOS(']', IniLine) > 0) then   // Если секция
   begin
     for I := 1 to 5 do if XPOS(SectionName[I], IniLine) = 1 then Section := TSection(I);
   end;
